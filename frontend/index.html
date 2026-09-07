@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 模拟交易系统</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<header class="topbar">
+  <div class="topbar-left">
+    <h1 class="logo">AI 模拟交易</h1>
+    <span class="badge badge-sim">OKX 模拟盘</span>
+    <span id="ws-status" class="badge badge-off">未连接</span>
+  </div>
+  <div class="topbar-right">
+    <span id="trading-status" class="status-text">已停止</span>
+    <button id="btn-start" class="btn btn-green" onclick="startTrading()">启动自动交易</button>
+    <button id="btn-stop" class="btn btn-red" onclick="stopTrading()" disabled>停止</button>
+    <button id="btn-once" class="btn btn-blue" onclick="runOnce()">单次分析</button>
+  </div>
+</header>
+
+<!-- 数据概览条 -->
+<section class="stats-bar">
+  <div class="stat-item">
+    <span class="stat-label">BTC-USDT-SWAP</span>
+    <span id="stat-price" class="stat-value">--</span>
+    <span id="stat-change" class="stat-change">--</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-label">24h 最高</span>
+    <span id="stat-high" class="stat-value">--</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-label">24h 最低</span>
+    <span id="stat-low" class="stat-value">--</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-label">24h 成交量</span>
+    <span id="stat-vol" class="stat-value">--</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-label">当前持仓</span>
+    <span id="stat-pos" class="stat-value">无</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-label">分析次数</span>
+    <span id="stat-analysis-count" class="stat-value">0</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-label">交易次数</span>
+    <span id="stat-trade-count" class="stat-value">0</span>
+  </div>
+</section>
+
+<!-- 主区域 -->
+<main class="main-grid">
+
+  <!-- 左侧: AI 分析面板 -->
+  <section class="panel ai-panel">
+    <div class="panel-header">
+      <h2>AI 实时分析</h2>
+      <span id="ai-status" class="ai-status-badge">等待中</span>
+    </div>
+
+    <!-- 分析进度 -->
+    <div id="progress-bar" class="progress-wrap" style="display:none;">
+      <div class="progress-steps">
+        <div id="step-data" class="step">获取行情</div>
+        <div id="step-ai" class="step">AI 分析</div>
+        <div id="step-trade" class="step">执行交易</div>
+      </div>
+    </div>
+
+    <!-- AI 流式输出 -->
+    <div id="ai-stream-wrap" class="ai-stream-wrap" style="display:none;">
+      <div class="ai-stream-label">DeepSeek 推理过程</div>
+      <pre id="ai-stream" class="ai-stream"></pre>
+    </div>
+
+    <!-- 分析结果 -->
+    <div id="analysis-result" class="analysis-result" style="display:none;">
+      <div class="result-header">
+        <div class="signal-wrap">
+          <span class="result-label">交易信号</span>
+          <span id="res-signal" class="signal-badge">--</span>
+        </div>
+        <div class="confidence-wrap">
+          <span class="result-label">置信度</span>
+          <div class="confidence-bar-bg">
+            <div id="res-confidence-bar" class="confidence-bar" style="width:0%"></div>
+          </div>
+          <span id="res-confidence" class="confidence-text">0%</span>
+        </div>
+      </div>
+
+      <div class="result-section">
+        <h3>市场分析</h3>
+        <p id="res-market"></p>
+      </div>
+      <div class="result-section">
+        <h3>推理过程</h3>
+        <p id="res-reasoning"></p>
+      </div>
+      <div class="result-section">
+        <h3>风险评估</h3>
+        <p id="res-risk"></p>
+      </div>
+      <div class="result-section">
+        <h3>建议操作</h3>
+        <div id="res-action" class="action-grid"></div>
+      </div>
+    </div>
+
+    <!-- 空状态 -->
+    <div id="ai-empty" class="empty-state">
+      <div class="empty-icon">&#x1F916;</div>
+      <p>点击「单次分析」或「启动自动交易」开始</p>
+    </div>
+  </section>
+
+  <!-- 右侧: 交易记录 -->
+  <section class="panel trade-panel">
+    <div class="panel-header">
+      <h2>交易记录</h2>
+      <span id="trade-count-badge" class="count-badge">0</span>
+    </div>
+    <div class="trade-table-wrap">
+      <table class="trade-table">
+        <thead>
+          <tr>
+            <th>时间</th>
+            <th>方向</th>
+            <th>数量</th>
+            <th>信号</th>
+            <th>置信度</th>
+            <th>状态</th>
+          </tr>
+        </thead>
+        <tbody id="trade-tbody">
+          <tr class="empty-row"><td colspan="6">暂无交易记录</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 分析历史 -->
+    <div class="panel-header" style="margin-top:24px;">
+      <h2>分析历史</h2>
+    </div>
+    <div id="analysis-history" class="analysis-history">
+      <div class="empty-state-sm">暂无历史记录</div>
+    </div>
+  </section>
+
+</main>
+
+<!-- 日志 -->
+<section class="panel log-panel">
+  <div class="panel-header">
+    <h2>系统日志</h2>
+    <button class="btn btn-sm" onclick="clearLog()">清空</button>
+  </div>
+  <div id="log-area" class="log-area"></div>
+</section>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
